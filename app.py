@@ -18,6 +18,16 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+def _flatten_html(html: str) -> str:
+    """Strip leading whitespace from every line before handing HTML to
+    st.markdown. Streamlit's Markdown parser treats 4+ leading spaces as
+    an indented code block, which can make nested, indented HTML render
+    as literal visible text instead of being parsed as markup -- this
+    guarantees that never happens regardless of how the f-string is
+    indented in the source for readability."""
+    return "\n".join(line.strip() for line in html.strip("\n").split("\n"))
+
+
 @st.cache_resource
 def load_bundle():
     return joblib.load("texas_salary_pipeline.joblib")
@@ -302,18 +312,18 @@ with right:
     st.markdown('<div class="section-label">Compensation Estimate</div>', unsafe_allow_html=True)
 
     if st.session_state["result"] is None:
-        st.markdown("""
+        st.markdown(_flatten_html("""
         <div class="placeholder-card">
           No estimate generated yet.<br><br>
           Review the position record on the left (pre-filled with a real record),
           then click <strong>Generate Compensation Estimate</strong>.
         </div>
-        """, unsafe_allow_html=True)
+        """), unsafe_allow_html=True)
     else:
         r = st.session_state["result"]
         pred, lo, hi = r["pred"], r["lo"], r["hi"]
 
-        st.markdown(f"""
+        st.markdown(_flatten_html(f"""
         <div class="report-card">
           <div class="report-eyebrow">Estimated Annual Compensation</div>
           <div class="seal-row">
@@ -331,7 +341,7 @@ with right:
             over 75% of the model's decision weight (see below).
           </div>
         </div>
-        """, unsafe_allow_html=True)
+        """), unsafe_allow_html=True)
 
         st.write("")
 
